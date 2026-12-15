@@ -20,9 +20,7 @@ def extrai_bert_embeddings(textos):
   model.eval()  # coloca em modo de inferência (desativa dropout/treino)
   embeddings = []
 
-  print(
-      f"Extraindo vetores [CLS] contextuais para {len(textos)} mensagens..."
-  )
+  print(f"Extraindo vetores [CLS] contextuais para {len(textos)} mensagens...")
   with torch.no_grad():  # economiza memória RAM e acelera o processamento
     for texto in textos:
       # O BERT precisa da frase inteira (com maiúsculas, pontuações e stopwords)
@@ -35,7 +33,7 @@ def extrai_bert_embeddings(textos):
       )
       outputs = model(**inputs)
 
-      # pega a posição [:, 0, :], que é o vetor do token especial [CLS]
+      # pega a posição [:, 0, :], que é o vetor do token especial [CLS] usado pra representar a frase inteira no bert
       cls_vector = outputs.last_hidden_state[:, 0, :].squeeze().numpy()
       embeddings.append(cls_vector)
 
@@ -44,13 +42,7 @@ def extrai_bert_embeddings(textos):
 
 def avalia_zero_shot(df_amostra):    #faz a classificacao zero-shot, e avalia, sem nenhum treino no nosso dataset
 
-  print(
-      "\n======================================================================"
-  )
-  print(f"--- PARTE 1: Classificação Zero-Shot ({len(df_amostra)} amostras) ---")
-  print(
-      "======================================================================"
-  )
+  print(f"--- classificacao zero-shot({len(df_amostra)} amostras) ---")
 
   classifier = pipeline(
       "zero-shot-classification", model="typeform/distilbert-base-uncased-mnli"
@@ -77,19 +69,12 @@ def avalia_zero_shot(df_amostra):    #faz a classificacao zero-shot, e avalia, s
 
 
 def avalia_classificadores_bert(df):
-  print(
-      "\n======================================================================"
-  )
-  print("--- PARTE 2: Avaliação Estatística (BERT Embeddings + 10-Fold CV) ---")
-  print(
-      "======================================================================"
-  )
 
-  # 1. extrai a matriz X com os vetores dinâmicos do BERT
+  print("--Avaliação Estatística--")
+
   X = extrai_bert_embeddings(df["text"].tolist())
   y = df["label"]
 
-  # 2. Define os classificadores tradicionais
   modelos = {
       "KNN": KNeighborsClassifier(n_neighbors=7, metric="cosine"),
       "SVM": SVC(C=1, kernel="linear"),
@@ -98,10 +83,10 @@ def avalia_classificadores_bert(df):
       ),
   }
 
-  cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
+  cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)  #Kfold com K = 10
   notas_dos_modelos = {}
 
-  print("\n--- MÉDIAS E DESVIOS (DESEMPENHO GERAL COM BERT EMBEDDINGS) ---")
+  print("--Desempenho Geral--")
   for nome, modelo in modelos.items():
     notas = cross_val_score(
         modelo, X, y, cv=cv, scoring="f1_macro", n_jobs=-1
@@ -112,10 +97,9 @@ def avalia_classificadores_bert(df):
         f" {notas.std():.4f}"
     )
 
-  print("\n--- COMPARAÇÃO ESTATÍSTICA (TESTE T PAREADO + BONFERRONI) ---")
-  pares = [("KNN", "SVM"), ("KNN", "Árvore"), ("SVM", "Árvore")]
+  print("\n--- Comparacao Estatistica\n ---")
+  pares = [("KNN", "SVM"), ("KNN", "Árvore"), ("SVM", "Árvore")]   
   limite_bonferroni = 0.05 / len(pares)
-  print(f"Nível de significância (Bonferroni): {limite_bonferroni:.4f}\n")
 
   for m1, m2 in pares:
     estatistica, p = stats.ttest_rel(
@@ -138,13 +122,10 @@ def avalia_classificadores_bert(df):
 
 
 if __name__ == "__main__":
-  # Carrega os dados usando a sua função padrão
   df = carregaDados()
 
   #zero shot
   df_amostra = df.sample(n=30, random_state=42)
   avalia_zero_shot(df_amostra)
-
-  #parte 2 (extracao + classificadores + teste T)
 
   #avalia_classificadores_bert(df) #testar no google collab

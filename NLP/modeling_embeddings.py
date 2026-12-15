@@ -7,9 +7,9 @@ def get_embeddings(tipo):
     df_clean = preProccess(tipo)
     if tipo == 'tfidf':
         vetorizador = TfidfVectorizer()
-        # Converte o texto processado na matriz densa (2D array)
+        # converte o texto processado na matriz
         X = vetorizador.fit_transform(df_clean['text_clean']).toarray()
-        return X, vetorizador, df_clean ##retorna o X, nosso vetorizador tfidf treinado, e o data_frame pre processado
+        return X, vetorizador, df_clean #retorna o X, nosso vetorizador tfidf treinado, e o data_frame pre processado
     
     tokenized_sentences = df_clean['text_clean']
     if tipo == 'w2v':

@@ -20,14 +20,14 @@ def model_evaluation(tipo_representacao='tfidf'):
         ),
     }
 
-    cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42)
+    cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=42) #separa nossos dados em 10 folds
     notas_dos_modelos = {}
 
-    for nome, modelo in modelos.items():
-        notas = cross_val_score(
-            modelo, X, y, cv=cv, scoring='f1_macro', n_jobs=-1
+    for nome, modelo in modelos.items():                            #para cada modelo
+        notas = cross_val_score(                                    
+            modelo, X, y, cv=cv, scoring='f1_macro', n_jobs=-1      #para cada fold, acontece um teste, onde os outros 9 folds sao usados para treino
         )
-        notas_dos_modelos[nome] = notas
+        notas_dos_modelos[nome] = notas                         #guarda as notas
         print(f'{nome} | media: {notas.mean():.4f} | desvio padrao: {notas.std():.4f}')
 
     print('\n--- COMPARAÇÃO ESTATÍSTICA ---')
@@ -54,6 +54,4 @@ def model_evaluation(tipo_representacao='tfidf'):
             print(f'   -> p-valor: {p:.5f} | Veredito: Estatisticamente Equivalentes (empate)')          
 
 
-model_evaluation('fasttext') #testar
-
-# Concluimos que na nossa base de dados, o melhor modelo é o SVM usando tfidf
+#model_evaluation('fasttext') #testar
